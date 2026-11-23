@@ -230,6 +230,7 @@ def main():
             assert restored_db.execute("SELECT COUNT(*) FROM task_attempts").fetchone()[0] == 3
             assert file_hash(restored / "config/research-aliases-us.json") == file_hash(canonical_aliases)
             restored_db.close()
+            retention_checks(store, root)
             # Seven synthetic model-reviewed dates cannot activate the original
             # manual-acceptance gate. No fabricated operator receipts are added.
             with store.db:
@@ -272,11 +273,75 @@ def main():
                 "strict self-mail readback, replay sends once and uncertain-send never retries",
                 "consistent complete state archive restored with source/run/follow-up hashes",
                 "backup failure closes store, refuses old backup; independent refresh/drain fault episodes",
+                "backup, Mac inbox and Windows refresh/backups retention; failed backup leaves no partial zip",
                 "stale source blocks model; seven GPT dates cannot replace manual acceptance",
                 "unchanged content skips GPT; changed content respects daily reservation",
                 "SQLite integrity and foreign keys"], "network_calls": 0, "model_calls": 0}).decode())
         finally:
             store.close()
+
+
+def retention_checks(store, root):
+    """Old full-state backups and input bundles are pruned; current ones and unrelated files stay."""
+    import shutil
+    import subprocess
+    from smartflow.research.common import LABEL, prune, read_json
+    backups = root / "retention-backups"
+    backups.mkdir()
+    names = ["state-202001" + str(10 + i) + "T000000Z-bbbbbbb" + str(i % 10) + ".zip" for i in range(9)]
+    for name in names:
+        (backups / name).write_bytes(b"old")
+        (backups / (name + ".receipt.json")).write_text("{}")
+    pruned = prune(backups, r"state-(" + LABEL + r")\.zip", gateway.BACKUP_KEEP, {names[0][6:-4]})
+    assert pruned == [names[1]] and len(list(backups.glob("*.receipt.json"))) == 9
+    exports = root / "exports"
+    old = ["state-2020010" + str(i) + "T000000Z-0000000" + str(i) + ".zip" for i in range(1, 6)]
+    for name in old:
+        (exports / name).write_bytes(b"old")
+    (exports / "repair-fixture.zip").write_bytes(b"unrelated")
+    (exports / "state-not-a-label.zip").write_bytes(b"unrelated")
+    current = backup(store, exports)
+    kept = sorted(p.name for p in exports.glob("state-*.zip"))
+    assert len([n for n in kept if n != "state-not-a-label.zip"]) == 3 and Path(current["archive"]).name in kept
+    # The earlier fixture backup plus this one plus the newest old label remain.
+    assert current["pruned"] == sorted(old[:4]) and (exports / "repair-fixture.zip").exists()
+    before = sorted(p.name for p in exports.iterdir())
+    with patch("smartflow.research.operations.zipfile.ZipFile.writestr", side_effect=OSError("fixture disk full")):
+        try:
+            backup(store, exports)
+        except OSError:
+            pass
+        else:
+            raise AssertionError("expected backup OSError")
+    assert sorted(p.name for p in exports.iterdir()) == before
+
+    # Refresh: run the generated Mac script locally against a fake inbox.
+    bridge, mac = root / "retention-bridge", root / "retention-mac"
+    (mac / "inbox").mkdir(parents=True)
+    labels = ["2020010" + str(i) + "T000000Z-aaaaaaa" + str(i) for i in range(1, 5)]
+    for label in labels:
+        (mac / "inbox" / label).mkdir()
+        (mac / "inbox" / (label + ".zip")).write_bytes(b"old")
+        (bridge / "refresh" / label).mkdir(parents=True)
+        (bridge / "refresh" / (label + ".zip")).write_bytes(b"old")
+    (mac / "inbox" / "confirmed-deliveries.json").write_text("[]")
+    aliases_path = root / "retention-aliases.json"
+    write_json(aliases_path, {"fixture": True})
+    real_run = subprocess.run
+    def fake_run(argv, **kwargs):
+        if argv[0] == "ssh":
+            return real_run([sys.executable, "-I", "-"], **{**kwargs, "cwd": mac})
+        return real_run(argv, **kwargs)
+    with patch("smartflow.research.gateway.ROOT", mac.as_posix()),          patch("smartflow.research.gateway.sync_aws", side_effect=lambda folder: folder.mkdir()),          patch("smartflow.research.gateway.fetch_company", side_effect=lambda *a: None),          patch("smartflow.research.gateway.remote", return_value=""),          patch("smartflow.research.gateway.scp", side_effect=lambda src, dst: shutil.copyfile(src, dst.split(":", 1)[1])),          patch("smartflow.research.gateway.subprocess.run", side_effect=fake_run):
+        refreshed = gateway.refresh(bridge, aliases_path)
+    latest = read_json(mac / "inbox/latest.json")
+    assert latest["directory"] == refreshed["label"]
+    mac_left = sorted(p.name for p in (mac / "inbox").iterdir())
+    assert mac_left == sorted(["confirmed-deliveries.json", "latest.json", refreshed["label"], refreshed["label"] + ".zip",
+                               labels[2], labels[2] + ".zip", labels[3], labels[3] + ".zip"]), mac_left
+    receipt = read_json(bridge / "last-refresh.json")
+    assert receipt["mac"]["pruned"] == labels[:2] and len(receipt["pruned_local"]) == 4
+    assert sorted(p.name for p in (bridge / "refresh").iterdir() if p.suffix != ".zip") == sorted([labels[2], labels[3], refreshed["label"]])
 
 
 if __name__ == "__main__":

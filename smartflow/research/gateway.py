@@ -12,7 +12,7 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .common import beneath, canonical, digest, file_hash, read_json, stamp, utc, write_json
+from .common import LABEL, beneath, canonical, digest, file_hash, prune, read_json, stamp, utc, write_json
 from .company import fetch as fetch_company
 from .delivery import send
 from .snapshots import sync_aws
@@ -24,6 +24,10 @@ SSH = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChec
        "-o", "UserKnownHostsFile=C:/Users/User/.ssh/hk-newsroom-mac-known_hosts", "-o", "IdentitiesOnly=yes",
        "-i", "C:/Users/User/.ssh/hk-newsroom-mac"]
 NO_CONSOLE = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+# Retention: input bundles are rebuilt daily from S3 and the Mac reads only
+# inbox/latest.json; each state backup is a full multi-GiB copy.
+BUNDLE_KEEP = 3
+BACKUP_KEEP = 7
 
 
 def remote(command: str) -> str:
@@ -60,10 +64,19 @@ def refresh(root: Path, aliases_path: Path) -> dict:
         "with zipfile.ZipFile(a) as z:", " for n in z.namelist():assert (d/n).resolve().is_relative_to(d)", " z.extractall(d)",
         "files={p.relative_to(d).as_posix():hashlib.sha256(p.read_bytes()).hexdigest() for p in d.rglob('*') if p.is_file()}",
         "value={'directory':d.name,'files':files,'archive_sha256':hashlib.sha256(a.read_bytes()).hexdigest()}",
-        "t=r/'latest.json.tmp';t.write_text(json.dumps(value,sort_keys=True));t.replace(r/'latest.json')", "print(json.dumps(value))"])
+        "t=r/'latest.json.tmp';t.write_text(json.dumps(value,sort_keys=True));t.replace(r/'latest.json')",
+        "import re,shutil",
+        "g=sorted({m.group(1) for p in r.iterdir() if not p.is_symlink() and (m:=re.fullmatch(r'(" + LABEL + r")(?:\.zip)?',p.name))})",
+        f"old=[x for x in g[:-{BUNDLE_KEEP}] if x!=d.name]",
+        "for x in old:",
+        " b=r/x",
+        " if b.is_dir() and not b.is_symlink():shutil.rmtree(b)",
+        " (r/(x+'.zip')).unlink(missing_ok=True)",
+        "print(json.dumps({**value,'pruned':old}))"])
     result = subprocess.run(["ssh", *SSH, REMOTE, "cd " + ROOT + " && .venv/bin/python -"], input=script,
                             check=True, capture_output=True, encoding="utf-8", timeout=180, creationflags=NO_CONSOLE)
     receipt = {"status": "refreshed", "label": label, "archive_sha256": sha, "files": len(files), "mac": json.loads(result.stdout)}
+    receipt["pruned_local"] = prune(root / "refresh", "(" + LABEL + r")(?:\.zip)?", BUNDLE_KEEP, {label})
     write_json(folder / "receipt.json", receipt)
     write_json(root / "last-refresh.json", {"completed_at": stamp(), **receipt})
     return {"status": "refreshed", "label": label, "files": len(files)}
@@ -157,7 +170,10 @@ def drain(root: Path) -> dict:
                 confirmations.append({"identity": item["identity"], "text_sha256": item["text_sha256"], "gmail_message_id": sent["gmail_message_id"]})
         finally:
             db.close()
-    result = {**verification, "archive": str(destination), "sha256": receipt["sha256"], "confirmations": confirmations, "verified_at": stamp()}
+    # Receipts stay; only archives older than the newest BACKUP_KEEP go.
+    pruned = prune(destination.parent, r"state-(" + LABEL + r")\.zip", BACKUP_KEEP, {archive_name[6:-4]})
+    result = {**verification, "archive": str(destination), "sha256": receipt["sha256"], "confirmations": confirmations,
+              "pruned": pruned, "verified_at": stamp()}
     write_json(root / "backups" / (archive_name + ".receipt.json"), result)
     write_json(root / "last-drain.json", result)
     if confirmations:

@@ -9,11 +9,14 @@ import zipfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .common import beneath, canonical, digest, file_hash, read_json, stamp, utc, write_json
+from .common import LABEL, beneath, canonical, digest, file_hash, prune, read_json, stamp, utc, write_json
 from .store import ResearchStore
 
 
 HKT = timezone(timedelta(hours=8))
+# Each archive is a full copy of state/ (multi-GiB); unpruned copies filled the
+# Mac data volume on 2026-11-19. Drain only ever pulls latest.json.
+BACKUP_KEEP = 3
 
 
 def queue(store: ResearchStore, identity: str, subject: str, text: str, kind: str) -> dict:
@@ -103,27 +106,32 @@ def backup(store: ResearchStore, destination: Path) -> dict:
         target = sqlite3.connect(dbfile)
         store.db.backup(target)
         target.close()
-        with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as z:
-            z.write(dbfile, "state/research.sqlite3")
-            files["state/research.sqlite3"] = file_hash(dbfile)
-            for path in sorted(store.root.rglob("*")):
-                if not path.is_file() or path.name in {"research.sqlite3", "research.sqlite3-wal", "research.sqlite3-shm", "research.lock"}:
-                    continue
-                name = "state/" + path.relative_to(store.root).as_posix()
-                z.write(path, name)
-                files[name] = file_hash(path)
-            metadata = (sorted(store.root.parent.glob("aliases*.json")) + [store.root.parent / "release.json",
-                        store.root.parent / "config/research-aliases-us.json"]
-                        + sorted((store.root.parent / "config").glob("research-identity-proofs-*.json")))
-            for path in metadata:
-                if path.is_file():
-                    name = path.relative_to(store.root.parent).as_posix()
+        try:
+            with zipfile.ZipFile(archive, "x", zipfile.ZIP_DEFLATED) as z:
+                z.write(dbfile, "state/research.sqlite3")
+                files["state/research.sqlite3"] = file_hash(dbfile)
+                for path in sorted(store.root.rglob("*")):
+                    if not path.is_file() or path.name in {"research.sqlite3", "research.sqlite3-wal", "research.sqlite3-shm", "research.lock"}:
+                        continue
+                    name = "state/" + path.relative_to(store.root).as_posix()
                     z.write(path, name)
                     files[name] = file_hash(path)
-            z.writestr("backup-manifest.json", canonical({"schema": "smartflow-state-backup-v1", "files": files}))
+                metadata = (sorted(store.root.parent.glob("aliases*.json")) + [store.root.parent / "release.json",
+                            store.root.parent / "config/research-aliases-us.json"]
+                            + sorted((store.root.parent / "config").glob("research-identity-proofs-*.json")))
+                for path in metadata:
+                    if path.is_file():
+                        name = path.relative_to(store.root.parent).as_posix()
+                        z.write(path, name)
+                        files[name] = file_hash(path)
+                z.writestr("backup-manifest.json", canonical({"schema": "smartflow-state-backup-v1", "files": files}))
+        except BaseException:
+            archive.unlink(missing_ok=True)  # never leave a partial archive behind
+            raise
     receipt = {"archive": str(archive), "sha256": file_hash(archive), "bytes": archive.stat().st_size,
                "files": len(files), "created_at": stamp(), "offhost": "pending_gateway_copy_and_restore_verification"}
     write_json(destination / "latest.json", receipt)
+    receipt["pruned"] = prune(destination, r"state-(" + LABEL + r")\.zip", BACKUP_KEEP, {label})
     return receipt
 
 

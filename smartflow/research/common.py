@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import shutil
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -55,3 +57,29 @@ def beneath(root: Path, relative: str) -> Path:
     if not result.is_relative_to(root.resolve()):
         raise ValueError("evidence_path_escape")
     return result
+
+
+LABEL = r"\d{8}T\d{6}Z-[0-9a-f]{8}"
+
+
+def prune(directory: Path, pattern: str, keep: int, protect: set[str]) -> list[str]:
+    """Remove every labelled entry except the newest `keep` labels and `protect`.
+
+    `pattern` must capture a fixed-format UTC label as group 1; labels sort by
+    time. Entries sharing a label (a bundle directory and its zip) go together.
+    """
+    if keep < 1:
+        raise ValueError("prune_keep_contract")
+    groups: dict[str, list[Path]] = {}
+    for path in directory.iterdir():
+        match = re.fullmatch(pattern, path.name)
+        if match and not path.is_symlink():
+            groups.setdefault(match.group(1), []).append(path)
+    removed = []
+    for label in sorted(groups)[:-keep]:
+        if label in protect:
+            continue
+        for path in groups[label]:
+            shutil.rmtree(path) if path.is_dir() else path.unlink()
+            removed.append(path.name)
+    return sorted(removed)
