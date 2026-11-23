@@ -37,7 +37,12 @@ Mac must be awake with vortex logged in. This is not a standalone cloud service.
    sends queued self-mail only after exact Gmail draft/body/SENT readback. Confirms
    deliveries to Mac. Frozen Windows ledger prevents duplicates across backups.
 
-No automatic deletion/retention pruning. Watch disk usage; backups retain evidence.
+Retention (since 2026-11-23, after full zips filled the Mac on 11-19): backup()
+keeps the newest3 `exports/operations/state-*.zip` and removes a partial archive
+when its write fails; refresh keeps the newest3 Mac `inbox/` bundles and Windows
+`refresh/` entries; drain keeps the newest7 `backups/` zips and every receipt.
+Only fixed-format labels are pruned; repair/rollback folders are never touched.
+Each zip still re-copies the ~10GiB `state/snapshots` cache, so watch disk usage.
 Only main agent deploys; no collector/Lambda/credential/IAM changes in this release.
 Existing source-shadow SSH uses strict host verification and the retained key at
 `C:/Users/User/Archive/Kronos/mcp_VPS_server/LightsailDefaultKey-ap-southeast-1.pem`.

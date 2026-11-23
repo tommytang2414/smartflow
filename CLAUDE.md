@@ -448,6 +448,12 @@ not a new public filing.
 
 ## Changelog
 
+### 2026-11-23 — Backup and input-bundle retention
+
+- The Mac data volume filled on 11-19: every 11:00 run zipped all of `state/` (~2.5 GiB) and every refresh left a bundle on both hosts, with nothing pruning. Daily, weekly, Refresh and Drain then failed. The owner approved removal of the old copies (`C:/Users/User/docs/reviews/2026-11-23-mac-mini-disk-full/MANIFEST.md`).
+- `common.prune()` deletes fixed-label entries older than the newest N. Mac keeps 3 backup zips and 3 inbox bundles; Windows keeps 3 refresh entries and 7 backup zips plus all receipts. A failed backup write no longer leaves a partial zip.
+- Production Mac overlay `672a180` (code `a7c7831`): `common.py`, `operations.py`, `gateway.py` and `verify_research_readiness.py`, with `release.json` hashes and overlay updated. Before copies and receipts are in `exports/repair-20261123-retention`. Candidate and post-deploy prototype/readiness PASS; no model call. Windows tasks run from the repo checkout. 182 tests PASS.
+
 ### 2026-10-25 — Restore read-only newsroom integration
 
 - Production Mac overlay `21232fb` accepts the producer's reader-v3 `reader-status.json` while preserving exact artifact and review verification. Missing/extra/tampered artifacts still fail closed.

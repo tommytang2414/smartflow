@@ -1,5 +1,12 @@
 # AI Handoff
 
+## Mac disk full; old backups removed on owner approval — 2026-11-23 HKT (Claude)
+
+- Cause: `operations.backup()` writes a full `state-*.zip` (now about 2.5 GiB) every run, and refresh leaves every inbox bundle on the Mac. Nothing prunes either. The Mac data volume filled on 11-19: backup `backup_OSError`, a corrupt partial zip, and the daily/weekly/Refresh/Drain jobs failing since then.
+- The owner approved the manifest at `C:/Users/User/docs/reviews/2026-11-23-mac-mini-disk-full/MANIFEST.md`. On the Mac, 47 zips and 34 inbox bundles were permanently removed (free space 117 MiB to 71 GiB). On Windows, 37 `gateway/backups` zips and 72 `gateway/refresh` entries went to the Recycle Bin. Kept: `state/`, the 11-18 zip (both hosts, `restore_verified`), the 11-18 inbox bundle, all receipts.
+- Retention fix committed (`a7c7831`, `672a180`) and deployed as Mac overlay `672a180` (receipts in `exports/repair-20261123-retention`). Mac keeps 3 zips/inbox bundles; Windows keeps 3 refresh entries and 7 backup zips. Prototype/readiness PASS on both hosts; 182 tests PASS.
+- Next: check today's ordinary 10:15 Refresh, 11:00 cycle and the following Drain for recovery. The `sec_form144` gate hold is separate. Meme run snapshots (33 GiB) await an owner decision.
+
 ## Form 144 gate hold diagnosed; collector retry deployed — 2026-11-08 HKT (Claude)
 
 - Cause of `source_gate_regressed:sec_form144` (Mac cycles since 11-06): 6 SEC errors in the 14-day window (4 feed `ReadTimeout`s on 11-04/05), so reliability was about 98.2%, below the 99% gate. Coverage was complete; no code fault.
