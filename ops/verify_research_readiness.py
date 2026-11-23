@@ -316,7 +316,9 @@ def retention_checks(store, root):
     assert sorted(p.name for p in exports.iterdir()) == before
 
     # Refresh: run the generated Mac script locally against a fake inbox.
-    bridge, mac = root / "retention-bridge", root / "retention-mac"
+    # Resolved: macOS temp is a /var -> /private/var symlink and the script's
+    # zip-slip check compares resolved paths, as the real Mac root already is.
+    bridge, mac = root / "retention-bridge", (root / "retention-mac").resolve()
     (mac / "inbox").mkdir(parents=True)
     labels = ["2020010" + str(i) + "T000000Z-aaaaaaa" + str(i) for i in range(1, 5)]
     for label in labels:
