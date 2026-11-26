@@ -64,6 +64,8 @@ def cycle(store: ResearchStore, definitions_path: Path, snapshots: Path, company
         news = import_news(news_root, definitions, as_of, store.root / "news-cache") if news_root else None
         checks = check_due(store, definitions, as_of, company)
         pack = build_pack(store, definitions, as_of=as_of, news=news, company=company)
+        # Kept on failure too, so a stopped cycle shows every source's gate evidence.
+        details["source_assessments"] = pack["source_assessments"]
         for source in pack["source_assessments"]:
             if not source["snapshot_fresh"]:
                 raise ValueError("source_snapshot_stale:" + source["source"])
@@ -72,10 +74,11 @@ def cycle(store: ResearchStore, definitions_path: Path, snapshots: Path, company
                 raise ValueError("source_health_at_snapshot_unhealthy:" + source["source"])
         last_cycle = store.db.execute("SELECT details FROM cycles WHERE status IN ('approved','no_material_change','health_only') ORDER BY rowid DESC LIMIT 1").fetchone()
         old_gates = {s["source"]: s["snapshot_gate"] for s in json.loads(last_cycle[0]).get("source_assessments", [])} if last_cycle else {}
-        for source in pack["source_assessments"]:
-            expected_sfc_age_hold = source["source"] == "sfc_short" and source["health_at_snapshot"] == "stale" and not source["event_fresh"]
-            if old_gates.get(source["source"]) == "PASS" and source["snapshot_gate"] == "HOLD" and not expected_sfc_age_hold:
-                raise ValueError("source_gate_regressed:" + source["source"])
+        regressed = [source["source"] for source in pack["source_assessments"]
+                     if old_gates.get(source["source"]) == "PASS" and source["snapshot_gate"] == "HOLD"
+                     and not (source["source"] == "sfc_short" and source["health_at_snapshot"] == "stale" and not source["event_fresh"])]
+        if regressed:
+            raise ValueError("source_gate_regressed:" + ",".join(regressed))
         material_hash = digest(canonical(pack["material_inputs"]))
         write_json(directory / "CHECK.json", pack)
         previous = store.db.execute("SELECT material_hash FROM cycles WHERE status IN ('approved','no_material_change','health_only') AND id<>? ORDER BY rowid DESC LIMIT 1", (identity,)).fetchone()
@@ -130,7 +133,8 @@ def cycle(store: ResearchStore, definitions_path: Path, snapshots: Path, company
             day = as_of.astimezone(HKT).date().isoformat()
             with store.db:
                 store.db.execute("UPDATE operations SET state='failed',updated_at=? WHERE identity=? AND state='reserved'", (stamp(), "model-day:" + day))
-        write_json(directory / "failure.json", {"status": "needs_attention", "reason_code": code, "recorded_at": stamp()})
+        write_json(directory / "failure.json", {"status": "needs_attention", "reason_code": code, "recorded_at": stamp(),
+                                                "source_assessments": details.get("source_assessments")})
         with store.db:
             store.db.execute("UPDATE cycles SET status='needs_attention',completed_at=?,details=? WHERE id=?",
                              (stamp(), canonical(details).decode(), identity))

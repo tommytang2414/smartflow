@@ -216,6 +216,22 @@ def main():
                 with patch("smartflow.research.automation.build_pack", return_value=aged):
                     age_hold = cycle(store, aliases_path, snapshots, root, Path("unused"), as_of=NOW+timedelta(seconds=5))
                 assert age_hold["status"] == "deferred_daily_model_budget" and model.call_count == 1
+                # Several sources falling PASS->HOLD are all named, and the stopped
+                # cycle keeps the gate evidence instead of only the first source.
+                for source in previous_details["source_assessments"]:
+                    if source["source"] in {"sec_form4", "sec_form144"}: source["snapshot_gate"] = "PASS"
+                with store.db:
+                    store.db.execute("UPDATE cycles SET details=? WHERE id=?", (canonical(previous_details).decode(), previous["id"]))
+                held = build_pack(store, changed, as_of=NOW+timedelta(seconds=6), company=company)
+                for source in held["source_assessments"]:
+                    if source["source"] in {"sec_form4", "sec_form144"}: source["snapshot_gate"] = "HOLD"
+                with patch("smartflow.research.automation.build_pack", return_value=held):
+                    rejects(lambda: cycle(store, aliases_path, snapshots, root, Path("unused"), as_of=NOW+timedelta(seconds=6)),
+                            "source_gate_regressed:sec_form144,sec_form4")
+                stopped = store.db.execute("SELECT id,details FROM cycles ORDER BY rowid DESC LIMIT 1").fetchone()
+                assert [s["snapshot_gate"] for s in json.loads(stopped["details"])["source_assessments"] if s["source"] == "sec_form4"] == ["HOLD"]
+                assert read_json(store.root / "cycles" / stopped["id"] / "failure.json")["source_assessments"]
+                assert model.call_count == 1
             assert store.db.execute("PRAGMA quick_check").fetchone()[0] == "ok"
             assert not store.db.execute("PRAGMA foreign_key_check").fetchall()
             # This synthetic approved row has a deliberately minimal manifest;
