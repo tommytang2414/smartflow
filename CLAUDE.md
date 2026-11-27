@@ -439,7 +439,16 @@ grep 'CIRCUIT OPEN\|Recovered\|Failure [0-9]' logs/smartflow.log | tail -20
 
 # Add/remove disabled collector
 # Edit smartflow/config.py → DISABLED_COLLECTORS, commit, pull, restart
+
+# Daily 06:00 UTC runner + dated DB upload result (one JSON block per run)
+tail -8 ~/SmartFlow/logs/daily-backup.log
 ```
+
+The 06:00 crontab line is tracked in `ops/legacy-vps-daily-cron.txt`. It calls
+the runner with `/bin/bash` (file mode cannot break it), always attempts the
+dated upload to `s3://smartflow-tommy-db/YYYYMMDD/smartflow.db`, and uses
+`/usr/local/bin/aws` because cron's PATH has no `/usr/local/bin`. Dated root
+prefixes have no lifecycle rule and are kept; `backups/` expires after 30 days.
 
 Previous packets without imported company originals are not a verified empty
 baseline; comparison stays NO_COMPARABLE_PREVIOUS_COMPANY_CONTEXT. Missing current
@@ -447,6 +456,12 @@ originals are not evidence of removed filings. Changes describe packet coverage,
 not a new public filing.
 
 ## Changelog
+
+### 2026-11-28 — Legacy VPS daily runner and dated DB backup (audit R29)
+
+- The 06:00 UTC crontab line had failed daily since 2026-07-22 with `Permission denied`: `smartflow_vps.sh` lost its execute bit (mode 664 since 2026-07-21 18:29 UTC; Git tracked it as 100644). The `&&` chain then skipped the dated S3 upload, and the bare `aws` would also have failed because cron's PATH lacks `/usr/local/bin`. No dated DB copy for about four months.
+- Owner approved the fix on 2026-11-27. The crontab line now runs `/bin/bash ~/SmartFlow/smartflow_vps.sh`, always attempts the upload with `/usr/local/bin/aws`, and appends a JSON result block (`status` success/failed, both exit codes, object key) to `~/SmartFlow/logs/daily-backup.log`. All other crontab lines are byte-identical. Git now records the script as 100755.
+- Before/after crontab: VPS `~/SmartFlow-shadow/backups/AUDIT-R29-20261127T193300Z/`. Rollback: `crontab ~/SmartFlow-shadow/backups/AUDIT-R29-20261127T193300Z/crontab.before`.
 
 ### 2026-11-23 — Backup and input-bundle retention
 

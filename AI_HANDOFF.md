@@ -1,5 +1,14 @@
 # AI Handoff
 
+## Legacy VPS daily runner and dated DB backup fixed (audit R29) — 2026-11-28 HKT (Claude)
+
+- Cause: `~/SmartFlow/smartflow_vps.sh` on the VPS (legacy checkout `master` @ `d9ba3fb`) is mode 664, so the 06:00 UTC cron line failed with `Permission denied` every day since 2026-07-22 and its `&&` chain skipped the dated S3 upload. The bare `aws` there would also have failed: it lives in `/usr/local/bin`, which cron's PATH lacks.
+- Fix (owner approved 2026-11-27): only crontab line 1 changed, to the line in `ops/legacy-vps-daily-cron.txt`. It runs the runner with `/bin/bash`, always attempts `/usr/local/bin/aws s3 cp` to `s3://smartflow-tommy-db/YYYYMMDD/smartflow.db`, and appends a JSON block with `"status": "success"|"failed"` to `~/SmartFlow/logs/daily-backup.log`. Git records the script as 100755; the VPS file mode was left as is (the line no longer depends on it).
+- Before-state: crontab sha256 `5fe3a2f2…`, scheduler PID 2562 (started by hand during R04b). Backups: `~/SmartFlow-shadow/backups/AUDIT-R29-20261127T193300Z/` on the VPS and `backups/AUDIT-R29-20261127T193300Z/` here (gitignored). Rollback: `crontab <that dir>/crontab.before`.
+- Verified before install: dry runs under a cron-like env (`PATH=/usr/bin:/bin`, `/bin/sh`) for runner failure, success and upload failure all wrote the expected block.
+- Next: verify the 2026-11-28 06:00 UTC run (cron.log runner start, new scheduler PID, new `20261128/smartflow.db`, `success` block).
+- Not touched (follow-ups): `0 7 * * * ~/SmartFlow/cleanup_logs.sh` fails daily because the script does not exist on the VPS. Dated root prefixes have no lifecycle rule (about 200 MB per day, kept forever). Watchtower can watch `daily-backup.log` with its existing `json_log` check (see below once verified).
+
 ## Mac disk full; old backups removed on owner approval — 2026-11-23 HKT (Claude)
 
 - Cause: `operations.backup()` writes a full `state-*.zip` (now about 2.5 GiB) every run, and refresh leaves every inbox bundle on the Mac. Nothing prunes either. The Mac data volume filled on 11-19: backup `backup_OSError`, a corrupt partial zip, and the daily/weekly/Refresh/Drain jobs failing since then.
