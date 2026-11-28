@@ -11,3 +11,5 @@ Preserved prior operational state: Mac research production includes retention ov
 Existing follow-ups stay open: verify the repaired legacy VPS 2026-11-28 06:00 UTC cron runner/dated-backup success (audit R29; ops/legacy-vps-daily-cron.txt and backup receipts); investigate missing cleanup_logs.sh only under its separate scope. Confirm natural refresh/cycle/drain recovery after disk-retention repair. Form144 gate/retry history and unresolved provider/price/human-acceptance limitations remain in the previous handoff and release records.
 
 Next for SEC-02: complete Owner IAM cutover, exact-version/hash download acceptance, and natural consumer-cycle observation. Do not rerun full ingestion/mail or copy AWS credentials to Mac merely to test access.
+
+28 November DEV-01: added source inventory lock; see DEPENDENCY_INVENTORY.md. Resolution/parser verified; no installation or deployment. Existing runtime gates remain.

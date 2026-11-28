@@ -320,6 +320,11 @@ not a new public filing.
 
 ## Changelog
 
+### 2026-11-28 — Exact dependency source inventory
+
+- Added `requirements.lock` with exact versions, artifact hashes and source-declaration drift binding. Scope and remaining runtime boundaries: `DEPENDENCY_INVENTORY.md`. Resolution and Scanner parsing verified; no installed-package or deployment change.
+
+
 ### 2026-11-28 — Routine AWS code release and explicit snapshot profile
 
 - Added ops/deploy_lambda.py and ops/AWS_ROUTINE_RELEASE.md for exact smartflow-report code-only releases; preserve configuration, execution role and schedules, with verified backup/hash/revision checks. Packaging is the default; apply requires a reviewed hash and recovery destination.
