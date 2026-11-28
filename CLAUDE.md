@@ -1033,25 +1033,19 @@ PYTHONIOENCODING=utf-8
 
 ### Deploy Lambda
 
-```bash
-# Package
-python -c "
-import zipfile, os
-src = r'C:\Users\user\SmartFlow\lambda'
-with zipfile.ZipFile(r'C:\tmp\smartflow_lambda.zip', 'w', zipfile.ZIP_DEFLATED) as z:
-    z.write(os.path.join(src, 'lambda_function.py'), 'lambda_function.py')
-    z.write(os.path.join(src, 'queries.py'), 'queries.py')
-"
+Routine code updates use `py -3 -B ops/deploy_lambda.py --mode package` first (offline).
+The exact package contains `lambda_function.py`, `beta_report.py`, and `owner_brief.py`.
+Legacy `queries.py` is excluded. See `ops/AWS_ROUTINE_RELEASE.md`.
 
-# Deploy
-aws lambda update-function-code --function-name smartflow-report --zip-file fileb://C:/tmp/smartflow_lambda.zip
-```
+`--mode check` contacts AWS with the existing default profile and performs a permission dry-run.
+`--mode apply` requires the reviewed package SHA-256 and a fresh ignored backup directory.
+It does not change IAM, environment, role, schedules, URLs or invoke the handler.
 
-### Manual Test
+### Application verification
 
-```bash
-aws lambda invoke --function-name smartflow-report /tmp/result.json
-```
+Observe the next normal scheduled execution and check sanitized logs/output.
+A manual Lambda invocation can send email and write state; it is not a side-effect-free smoke test.
+Owner-only bootstrap/security changes remain separate from the routine entrypoint.
 
 ### View Logs
 

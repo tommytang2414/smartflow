@@ -105,7 +105,11 @@ Because the Lambda intentionally has no `s3:ListBucket`, S3 returns `403` rather
 | Archive overwrite/deletion | Versioning, dated key, if-absent upload, no uploader delete/read | AWS administrator can still alter resources |
 | Cost surprise | One daily M3 request, bounded payload/retries, monthly archive only | Provider pricing and accumulated S3 versions can change |
 
-## Deployment sequence
+## Historical initial deployment sequence
+
+The steps below describe the original coordinated rollout, not an ordinary code release.
+For routine updates use `ops/deploy_lambda.py` and `ops/AWS_ROUTINE_RELEASE.md`.
+Do not replay IAM/environment/cron/manual-invocation steps merely to update code.
 
 1. Record Git/AWS/VPS before-state and preserve the existing Lambda configuration, IAM policies and crontab.
 2. Push the approved implementation commit.

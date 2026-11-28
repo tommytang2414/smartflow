@@ -30,3 +30,6 @@ build/
 
 # Playwright
 .playwright/
+
+# Local release packages and recovery receipts; never commit.
+/.aws-release/
