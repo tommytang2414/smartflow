@@ -462,6 +462,7 @@ not a new public filing.
 - The 06:00 UTC crontab line had failed daily since 2026-07-22 with `Permission denied`: `smartflow_vps.sh` lost its execute bit (mode 664 since 2026-07-21 18:29 UTC; Git tracked it as 100644). The `&&` chain then skipped the dated S3 upload, and the bare `aws` would also have failed because cron's PATH lacks `/usr/local/bin`. No dated DB copy for about four months.
 - Owner approved the fix on 2026-11-27. The crontab line now runs `/bin/bash ~/SmartFlow/smartflow_vps.sh`, always attempts the upload with `/usr/local/bin/aws`, and appends a JSON result block (`status` success/failed, both exit codes, object key) to `~/SmartFlow/logs/daily-backup.log`. All other crontab lines are byte-identical. Git now records the script as 100755.
 - Before/after crontab: VPS `~/SmartFlow-shadow/backups/AUDIT-R29-20261127T193300Z/`. Rollback: `crontab ~/SmartFlow-shadow/backups/AUDIT-R29-20261127T193300Z/crontab.before`.
+- Verified 2026-12-06: eight natural runs (11-28 to 12-05) each logged runner start, a new scheduler PID and `success` with a dated `upload:` receipt. Commit `4bbb574`.
 
 ### 2026-11-23 — Backup and input-bundle retention
 
