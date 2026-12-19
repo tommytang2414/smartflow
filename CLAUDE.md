@@ -1,5 +1,28 @@
 # SmartFlow — Smart Money Data Pipeline
 
+## Mac research evidence repair, 2026-12-20 HKT
+
+At 03:52:25 the Mac received overlay `17df7f646a1c1eef611113a3c211756b62678401`
+under the existing nonblocking writer lock. Only pack.py, model.py and
+followups.py changed in the 29-file release. All file hashes verified after
+unlock. Release manifest SHA-256 `58d2a6bc1fef08624b7bc4c39be44d81730f0fd5928145eef54a696faf9f4621`.
+The rollback package under `release-history/SEC-11-T007-17df7f6/` contains
+`before.zip`, `before.json` and `installed.json`. Verify the archive digest
+against the receipt before restoring the three modules and release.json under
+the same lock. Preserve newer data and any subsequent releases.
+
+The packet prioritizes new eligible rows within twelve originals per dossier.
+The report names both current and new omissions. Follow-up outcomes are
+rendered from sealed F records separately from model claims. Approval still
+requires independent threads, matching hashes and PASS_WITH_LIMITATIONS.
+Six offline tests and both Windows research rehearsals passed. The Mac replay
+used the Dec 19 cutoff, recorded source assessments and a read-only subset of
+the evidence for the five dossiers. The missing ninth new original returned,
+the 18-row case disclosed six omissions, and three follow-up references matched
+their originals. The old misattributed output was rejected. No live calls or
+manual jobs. The first natural 11:00 cycle and next actual model review are
+separate acceptance evidence.
+
 Windows task status 2026-11-05: owner restored only the 10:15 HKT
 `SmartFlowResearchRefresh` using windowless Python and data-only mode.
 `SmartFlowResearchDrain` remains disabled, including off-host backup retrieval
