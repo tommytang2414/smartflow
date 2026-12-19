@@ -19,6 +19,34 @@ LIMITATIONS = {
 }
 
 
+PACKET_LIMIT = 12
+
+
+def packet_rows(history: list[dict], current_ids: set[str], new_ids: set[str]) -> list[dict]:
+    """Preserve side/source and actor diversity within each priority tier."""
+    chosen = []
+    for ids in (new_ids, current_ids - new_ids, {e["id"] for e in history} - current_ids):
+        rows = sorted((e for e in history if e["id"] in ids),
+                      key=lambda e: (-utc(e["observed_at"]).timestamp(), e["id"]))
+        # Never reserve a historical row at the expense of a current original.
+        if len(chosen) + len(rows) <= PACKET_LIMIT:
+            chosen.extend(rows)
+            continue
+        for group in (lambda e: (e["source"], e["action"]),
+                      lambda e: (e["source"], e["action"], tuple(actors(e))),
+                      lambda e: e["id"]):
+            seen = {group(e) for e in chosen}
+            for event in rows:
+                if len(chosen) == PACKET_LIMIT:
+                    return chosen
+                unit = group(event)
+                if unit not in seen:
+                    chosen.append(event)
+                    seen.add(unit)
+        break
+    return chosen
+
+
 def build_pack(store: ResearchStore, definitions: list[dict], *, as_of: datetime,
                news: dict | None = None, max_stocks: int = 5, company: dict | None = None,
                security_keys: list[str] | None = None) -> dict:
@@ -70,31 +98,21 @@ def build_pack(store: ResearchStore, definitions: list[dict], *, as_of: datetime
         material_candidates.append([key, stance, priority, sorted(event["id"] for event in current)])
         previous = store.previous(key)
         # An initial import is bootstrap context, not thousands of new alert events.
-        new_ids = [event["id"] for event in current if event["id"] not in analyzed
-                   and utc(event["research_first_imported_at"]) > utc(first_approval[0])] if first_approval else []
+        current_ids = {event["id"] for event in current}
+        new_ids = {event["id"] for event in current if event["id"] not in analyzed
+                   and utc(event["research_first_imported_at"]) > utc(first_approval[0])} if first_approval else set()
         history = [event for event in records if utc(event["observed_at"]) >= as_of - timedelta(days=90)]
-        ordered = sorted(history, key=lambda event: (event not in current, event["id"] not in new_ids, -utc(event["observed_at"]).timestamp(), event["id"]))
-        # Reserve both sides/sources and multiple actors before filling the bounded context.
-        reserved, seen_units = [], set()
-        for event in ordered:
-            unit = (event["source"], event["action"])
-            if unit not in seen_units:
-                reserved.append(event)
-                seen_units.add(unit)
-        seen_units = set()
-        for event in ordered:
-            unit = (event["source"], event["action"], tuple(actors(event)))
-            if unit not in seen_units and event not in reserved and len(reserved) < 8:
-                reserved.append(event)
-                seen_units.add(unit)
-        chosen = reserved + [event for event in ordered if event not in reserved][:max(0, 12 - len(reserved))]
+        chosen = packet_rows(history, current_ids, new_ids)
+        shown = {event["id"] for event in chosen}
+        coverage = {"current_included": len(current_ids & shown), "current_omitted": len(current_ids - shown),
+                    "new_included": len(new_ids & shown), "new_omitted": len(new_ids - shown)}
         evidence = [{"id": event["id"], "source": event["source"], "action": event["action"],
                      "execution_status": event["execution_status"], "event_at": event["event_at"],
                      "filed_at": event["filed_at"], "observed_at": event["observed_at"], "public_available_at": None,
                      "value": event["value"], "quantity": event["quantity"], "currency": event["currency"],
                      "amount_lower": event["attributes"].get("amount_lower"), "amount_upper": event["attributes"].get("amount_upper"),
                      "source_url": event["source_url"], "raw_hash": event["raw_hash"], "parser_version": event["parser_version"],
-                     "actor_ids": actors(event), "current_window": event in current,
+                     "actor_ids": actors(event), "current_window": event["id"] in current_ids,
                      "transaction_code": event["attributes"].get("transaction_code"),
                      "issuer_cik": event["security_id"] if event["source"] == "sec_form4" else None,
                      "source_current_eligible": event["source"] in allowed,
@@ -107,7 +125,7 @@ def build_pack(store: ResearchStore, definitions: list[dict], *, as_of: datetime
                            "current_evidence_count": len(current), "history_evidence_count": len(history),
                            "not_in_packet_count": len(history) - len(chosen), "new_evidence_count": len(new_ids),
                            "unreviewed_evidence_count": sum(event["id"] not in analyzed for event in current),
-                           "evidence": evidence, "previous_approved": previous, "pending_tasks": tasks,
+                           "evidence": evidence, "packet_coverage": coverage, "previous_approved": previous, "pending_tasks": tasks,
                            "limitations": [LIMITATIONS[source] for source in sorted({event["source"] for event in history})]
                            + [source + " 未過 current source gate；相關個別已驗證事件只作歷史 context，唔計入本輪 stance／actor confirmation。"
                               for source in sorted({event["source"] for event in history} - allowed)]

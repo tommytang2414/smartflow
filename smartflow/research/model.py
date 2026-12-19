@@ -46,6 +46,8 @@ INSTRUCTIONS = """你係 SmartFlow 個人股票研究分析員。用廣東話輸
 不得把 proposed sale 當已執行、House range 當 exact amount、SFC snapshot 當賣出交易。
 多筆同 actor 唔係多 actor；跨來源唔等於因果；previous_approved 只係可推翻假說。
 current_window=false 或 source_current_eligible=false 只係歷史 context，唔當本輪方向確認。
+packet_coverage 分開列出本輪及當中新增原件嘅收錄與遺漏數。material_inputs 只係全窗索引，唔可當作原件引用。
+current_omitted 或 new_omitted 非零時，概括只限已附原件，明講抽樣限制，唔好推論未附原件嘅內容、動機或交易機制。
 instrument_type=CLOSED_END_FUND係基金而非營運公司普通股；其P/S只作基金披露背景，唔當公司insider conviction；NAV、折溢價同分派持續性未覆蓋就明確保留未知。
 基金性質嘅 FACT 要引用實際基金公司文件 C ID；P/S交易原件本身只支持買賣披露，唔單靠交易行項證明基金性質。
 基金原件可能涵蓋多個基金；未有清晰對應本標的嘅欄位／標題就唔將其他基金或合計數當成本基金數據。
@@ -67,6 +69,8 @@ counter_ids必須直接削弱該項 hypothesis；一般公司背景、合併事�
 NO_COMPARABLE_PREVIOUS_COMPANY_CONTEXT表示以前未有可比較公司原件，唔當已驗證空 baseline。CHANGED都只表示研究 packet 內容變化，唔自動代表新發布 filing。
 每個 dossier 一個 item，保持原 security_key；questions 最多三條具體未解問題。
 followup_checks 係已執行嘅有範圍機械覆查，PARTIAL／UNKNOWN 唔當 resolved；唔將完整 normalized window 等同完整市場披露或已覆核投資判斷。
+分析員只寫原件支持嘅研究內容。覆查結果由程式獨立列出同綁定 F ID。分析 JSON 所有欄位禁用 F ID、覆查狀態及過程描述，亦唔可以交易 ID 代替。
+OPEN_QUESTION 可以引用交易原件指出動機未明，但唔好話已做覆查或描述結果。Reviewer 要另外逐項核對報告覆查段落嘅 F ID、標的、route 同 outcome。
 schema 以外唔加文字。"""
 
 
@@ -147,7 +151,8 @@ def validate_analysis(pack: dict, analysis: dict) -> None:
             raise ValueError("analysis_security_identity")
         seen.add(item["security_key"])
         dossier = expected[item["security_key"]]
-        ids = {event["id"] for event in dossier["evidence"]} | {event["id"] for event in dossier["news"]} | {event["id"] for event in dossier.get("company_documents", [])} | {event["id"] for event in dossier.get("followup_checks", [])}
+        # Follow-up outcomes have their own sealed originals and deterministic section.
+        ids = {event["id"] for event in dossier["evidence"]} | {event["id"] for event in dossier["news"]} | {event["id"] for event in dossier.get("company_documents", [])}
         thesis = item["thesis"]
         if not isinstance(thesis, dict) or set(thesis) != set(THESIS["properties"]) or thesis["status"] not in {"WATCH", "CONTESTED", "INSUFFICIENT_EVIDENCE"}:
             raise ValueError("analysis_thesis_schema")
@@ -169,6 +174,9 @@ def validate_analysis(pack: dict, analysis: dict) -> None:
     for text in prose:
         if not isinstance(text, str) or not text.strip() or len(text) > 1400:
             raise ValueError("analysis_invalid_prose")
+        if re.search(r"覆查|複查|复查|跟進(?:結果|狀態|檢查)|(?i:follow[ _-]?ups?(?:_checks?)?)(?![a-zA-Z_])"
+                     r"|(?<![a-zA-Z_])(?:PARTIAL|UNKNOWN)(?![a-zA-Z_])|F[a-f0-9]{24}", text):
+            raise ValueError("analysis_followup_results_reserved_for_renderer")
         numeric_prose = re.sub(r"(?<![A-Za-z0-9])[ECNF][a-f0-9]{24}(?![A-Za-z0-9])",
                               lambda match: "" if match[0] in inline_ids else match[0], text)
         if re.search(r"[0-9０-９%％$]|[零一二三四五六七八九十百千萬億]+(?:美元|港元|元|股|%|％)", numeric_prose):
@@ -212,7 +220,10 @@ def render_report(pack: dict, analysis: dict | None, *, status: str) -> str:
     for dossier in pack["dossiers"]:
         item = by_key.get(dossier["security_key"])
         thesis = item["thesis"] if item else {}
-        lines.append(f"| {label(dossier)} | {dossier['stance']} / {dossier['priority']} | {thesis.get('status', '未分析')} | {cell(item['summary']) if item else '待 GPT review'} | {cell(thesis.get('next_evidence', '未分析'))} |")
+        summary = cell(item['summary']) if item else '待 GPT review'
+        if dossier.get("packet_coverage", {}).get("current_omitted"):
+            summary = "【本輪原件未齊】" + summary
+        lines.append(f"| {label(dossier)} | {dossier['stance']} / {dossier['priority']} | {thesis.get('status', '未分析')} | {summary} | {cell(thesis.get('next_evidence', '未分析'))} |")
     lines.extend(["", "Thesis status 表示研究假說狀況；唔係買賣建議。下列價格反應缺口保持明確，未有 paper outcome／alpha 驗證。", ""])
     lines.extend(["## 資料狀況", "", "| 來源 | snapshot cutoff | snapshot gate | 14 日成功率 | Raw 無 child | snapshot 新鮮 | 目前健康 |", "|---|---|---|---|---|---|---|"])
     for state in pack["source_assessments"]:
@@ -228,6 +239,13 @@ def render_report(pack: dict, analysis: dict | None, *, status: str) -> str:
         actor_label = "營運公司方向確認 actor" if dossier.get("instrument_type") == "CLOSED_END_FUND" else "可辨識 actor"
         lines.extend([f"## {label(dossier)}", "", f"證據分類：{dossier['stance']}；研究優先：{dossier['priority']}。",
                       f"{actor_label}：{dossier['distinct_actors']}；未知 actor 交易：{dossier['unknown_actor_events']}；identity resolved：{dossier['identity_resolved']}。", ""])
+        coverage = dossier.get("packet_coverage")
+        if coverage:
+            lines.append(f"本輪收錄 {coverage['current_included']}/{dossier['current_evidence_count']} 筆，未收錄 {coverage['current_omitted']} 筆。"
+                         f"當中新增收錄 {coverage['new_included']}/{dossier['new_evidence_count']} 筆，未收錄 {coverage['new_omitted']} 筆。")
+            if coverage["current_omitted"]:
+                lines.append("分類採用全窗合資格資料。分析只可概括已收錄原件，未附原件嘅細節未經本輪覆核。")
+            lines.append("")
         proof = dossier.get("identity_proof")
         if proof:
             lines.extend([f"身份：CIK {proof['issuer_cik']}；股份／受益權類別：{cell(proof['sec_titles'][0])}；instrument：{dossier['instrument_type']}。",
@@ -248,6 +266,8 @@ def render_report(pack: dict, analysis: dict | None, *, status: str) -> str:
         for event in dossier["evidence"]:
             amount = f"{event['amount_lower']} 至 {event['amount_upper'] or '以上'}" if event["amount_lower"] is not None else event["value"] or "未披露"
             purpose = "本輪" if event["current_window"] else "歷史 context"
+            if event.get("new_since_approved_analysis"):
+                purpose = "本輪新增"
             lines.append(f"| [{event['id']}]({event['source_url']}) | {event['source']} / {purpose} | {event['action']} | {event['event_at']} | {event['filed_at'] or '未知'} | {event['observed_at']} | {amount} {event['currency'] or ''} |")
         insiders = [event for event in dossier["evidence"] if event.get("insider_context")]
         if insiders:

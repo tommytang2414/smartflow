@@ -76,7 +76,14 @@ saved and hashed in each run; they are not a global ticker master.
 - Form 144 is intent, House amounts are disclosed bounds, and SFC is an anonymous
   position snapshot. Unknown actors never become distinct actors by event ID.
 - Five ranked dossiers are bounded to twelve evidence records each. Candidate
-  and omitted-record counts make coverage visible. Bootstrap is not a new-alert flood.
+  rows enter in order of new current, other current, then history. Within a
+  crowded tier preserve sources, actions and actors. The packet and rendered
+  report distinguish current and new coverage from the full candidate index.
+  Only attached originals support analysis. Bootstrap is not a new-alert flood.
+- The report renders follow-up outcomes directly from sealed, dossier-specific
+  F records. Analyst text must leave outcomes to that section. Evidence gaps
+  can remain open questions. Only an independent bound PASS_WITH_LIMITATIONS
+  can advance the research ledger.
 
 ## News and GPT boundary
 

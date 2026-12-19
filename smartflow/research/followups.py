@@ -100,7 +100,10 @@ def latest_results(store: ResearchStore, cutoff: datetime) -> list[dict]:
         if file_hash(target) != row["result_hash"]:
             raise ValueError("followup_result_tamper")
         result = read_json(target)
-        if result["task_id"] != row["task_id"] or result["input_hash"] != row["input_hash"]:
+        expected_id = "F" + digest(canonical([result["task_id"], result["cutoff"], result["input_hash"]]))[:24]
+        if (result["task_id"] != row["task_id"] or result["input_hash"] != row["input_hash"]
+                or result["cutoff"] != row["cutoff"] or expected_id != row["id"]
+                or result["outcome"] != row["outcome"] or result["resolved"] is not False):
             raise ValueError("followup_result_binding")
         semantic = {**result["checked"], "company_documents": sorted(
             [d["issuer_cik"], d["accession"], d["raw_sha256"], d["text_sha256"]]
