@@ -1,6 +1,6 @@
 # AI Handoff
 
-2026-12-23 01:58 HKT. RES-16-T002 on feat/smartflow-mac-research. SmartFlowPaperPairs deployed on Windows at 23288fb then 43c6f21. Two operator-triggered runs exited zero. Both journal receipts verified. 207 tests passed. See docs/PAPER_AUTOMATION.md and data/research-prototype/performance/paper/auto/status.json. Owner to register free Basic and run performance/Setup SmartFlow Paper.cmd locally. AWAITING_BASIC_SETUP, 0/30 matched closes. First timer run, entitled quotes and actual paper fills remain unobserved. No paid service, brokerage, email or existing task change. Historical analysis in performance/20261223/REPORT.md. Hold discretionary expansion.
+2026-12-23 02:16 HKT. RES-16-T002 on feat/smartflow-mac-research, base c96ee48. Windows worker 43c6f21. Basic activated. Authenticated EOD checks, two isolated five-session legs, SPY, costs and 19 installed-worker tests passed. Four receipts verified. Registered task manually triggered after setup, exit zero. AWAITING_SIGNAL, 0/30 paired closes. Review the first natural 14:20 or 20:40 HKT trigger and the first eligible signal separately. Evidence in data/research-prototype/performance/paper/verification and paper/auto. See docs/PAPER_AUTOMATION.md. No schedule change, paid service or brokerage. Preserve the original study and hold discretionary expansion.
 
 Preserve the separately deployed snapshot-compaction branch (5caba86 handoff) before Mac changes. No overlay from this branch.
 
