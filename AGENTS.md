@@ -6,6 +6,8 @@ The Git working tree and Git history take precedence over documentation when the
 
 ## Profitability review and paper study (2026-12-23 HKT)
 
+Follow `docs/PAPER_AUTOMATION.md` for the paired Windows worker. Preserve its pinned initial enrollment, ledger and independent paper-only SEC evidence. No retroactive reservation, paid tier, broker, raw quote export or cross-use of its protected key. Thirty pairs require both exits on each of thirty signals. Keep scheduled worker releases separate from the working tree and from the Mac overlay.
+
 Tommy prioritised the costed backtest and prospective paper results. Hold nonessential feature expansion. Preserve the existing approved services and delivery gates. See `docs/SIGNAL_BACKTEST.md`. The local reconstruction never supersedes an approved research packet. TSM common shares in Taiwan are not US depositary shares. BPRE is a closed-end fund. Do not count repeated bootstrap research as independent alerts.
 
 ## Active programme

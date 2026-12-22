@@ -75,7 +75,7 @@ def archived_reports(archive, conn):
         yield row, pack
 
 
-def verify_purchase(conn, sec, item, listing, cutoff, ticker):
+def verify_purchase(conn, sec, item, listing, cutoff, ticker, *, use_xml_name=False):
     record = conn.execute("SELECT * FROM evidence WHERE id=?", (item["id"],)).fetchone()
     require(record is not None, "missing_event")
     body = json.loads(record["body"])
@@ -97,8 +97,11 @@ def verify_purchase(conn, sec, item, listing, cutoff, ticker):
     require(proof["status"] == "MATCHED", "unmatched_xml")
     issuer = ElementTree.fromstring(xml).find(".//{*}issuer")
     require(issuer is not None and issuer.findtext("{*}issuerTradingSymbol") == ticker
-            and issuer.findtext("{*}issuerName") == listing["name"], "raw_listing:" + ticker)
-    return {"id": item["id"], "raw_sha256": row[1], "transaction": proof["accepted_transaction_index"],
+            and issuer.findtext("{*}issuerName") and
+            (use_xml_name or issuer.findtext("{*}issuerName") == listing["name"]),
+            "raw_listing:" + ticker)
+    return {**({"issuer": issuer.findtext("{*}issuerName")} if use_xml_name else {}),
+            "id": item["id"], "raw_sha256": row[1], "transaction": proof["accepted_transaction_index"],
             "event": body["event_at"], "observed": body["observed_at"], "imported": record["imported_at"],
             "form4": body["source_url"]}
 

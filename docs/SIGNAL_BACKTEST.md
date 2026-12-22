@@ -15,7 +15,9 @@ The first step checks archived report, manifest and review bindings and matches 
 
 The second step is a dated one-off simulation over the checked [NYSE calendar](https://www.nyse.com/trade/hours-calendars). See the private PROTOCOL.md, REPORT.md, quotes.json and results/inputs.json. The quote inputs are manually reviewed reference observations, not a provider integration or subscription. Never use them for the production outcomes command. The first study includes fresh-only and backlog-inclusive variants, each with and without reconstructed identities. Missing prices halt the calculation. Immature holdings remain marked separately from closed trades. A matched SPY purchase uses each original time slot. Commissions and friction apply to both fills. This is a price-return comparison with hypothetical fractional shares. Quote rounding, liquidity, distributions, taxes, currency and operating costs can change the conclusion.
 
-## Forward-only accounts
+## Forward-only accounts (original manual enrollment)
+
+The active local paired study now uses [Windows paper automation](PAPER_AUTOMATION.md). Preserve this manual baseline for audit. Do not run a second forward journal or re-enroll.
 
 Already enrolled locally. Do not repeat `--enroll`. The next operator review uses the most recent verified full archive. Run without a quote bundle for a pending status. To mark trades, also pass `--prices` with a verified private bundle and `--aliases` with its exact current reviewed definitions. Follow [the rights and retention steps](SMARTFLOW_AUTOMATION_RUNBOOK.md#free-daily-prices) first. There is no new schedule, external price activation or standing account access.
 
