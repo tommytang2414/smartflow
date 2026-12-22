@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from ops import paper_auto as auto
 from ops.paper_identity import common_class, cover_proof, eligible_buy
-from ops.paper_prices import checked_series, dpapi
+from ops.paper_prices import Basic, checked_series, dpapi
 from ops.paper_study import DAYS, RULE, TARGET, cashflow, cutoff, mark, metrics, report, reserve, sessions
 from smartflow.research.common import canonical, digest, read_json, utc
 
@@ -46,6 +46,19 @@ def filing(cik="123", extra=""):
 
 
 class TestFeed(unittest.TestCase):
+    def test_exclusive_end_at_new_york_midnight_with_header_auth(self):
+        from urllib.parse import parse_qs, urlparse
+        with patch("ops.paper_prices.urllib.request.build_opener") as factory:
+            opener = factory.return_value
+            opener.open.return_value.__enter__.return_value.read.return_value = canonical(meta())
+            now = utc("2026-12-25T01:00:00Z")  # still 24 December in New York
+            checked = Basic("test-key-no-account").get("ONE", "NASDAQ", "2026-12-23", now)
+            req = opener.open.call_args.args[0]
+            self.assertEqual(parse_qs(urlparse(req.full_url).query)["end_date"], ["2026-12-24"])
+            self.assertNotIn("test-key", req.full_url)
+            self.assertEqual(req.get_header("Authorization"), "apikey test-key-no-account")
+            self.assertIn("2026-12-23", checked["rows"])
+
     def test_cross_asset_and_class_proof(self):
         self.assertEqual(common_class("$.05 Common Stock"), "COMMON")
         self.assertEqual(common_class("Class A Common Stock"), "CLASS_A")

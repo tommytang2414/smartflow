@@ -22,6 +22,8 @@ The ledger uses matched split-adjusted session returns after New York midnight. 
 
 ## Windows operations
 
+Use the New York date of the check as the exclusive daily query end. A public AAPL control returned Friday December 18 for an end of Monday December 21 and Monday December 21 for an end of Tuesday December 22. Independently require the next New York midnight before using any returned bar. Do not subtract a day a second time.
+
 Use the existing signed-in interactive Windows user, normal privileges, network and China Standard Time. SmartFlowPaperPairs runs at 14:20 and 20:40 HKT each day, with StartWhenAvailable and no wake request. The machine must be on and logged in for timely operation. Check `paper/auto/heartbeat.json` for execution, `paper/auto/status.json` for feed readiness, paired closes and held identities, and `paper/auto/runs/` for digest-linked full decisions. A healthy waiting run does not establish that a new signal, a provider fill or a round trip has occurred. Inspect errors before treating a stale status as current. If setup is missing the worker may verify identities but it cannot reserve a trade.
 
 For initial deployment from a clean committed worker, run the Windows Python 3.12 executable with `-I -B ops/package_paper.py` and then `& ./ops/install_paper.ps1` from the project root. The installer refuses existing names and launchers. The isolated worker is under `data/research-prototype/performance/releases/<commit>/` with code hashes, installation receipt and task XML. Confirm the correct principal, triggers, action and first run separately. Roll back by disabling only SmartFlowPaperPairs. Preserve its evidence, original jobs, enrollment and local account protection. Never overlay the Mac with this checkout.

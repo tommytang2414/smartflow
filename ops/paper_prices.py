@@ -92,7 +92,9 @@ class Basic:
         self.last = time.monotonic()
         self.count += 1
         params = {"symbol": ticker, "interval": "1day", "start_date": date.fromisoformat(start).isoformat(),
-                  "end_date": (now.astimezone(NY).date() - timedelta(days=1)).isoformat(),
+                  # The provider treats a date-only end as the start of that date.
+                  # parse() still excludes any session not past the next NY midnight.
+                  "end_date": now.astimezone(NY).date().isoformat(),
                   "adjust": "splits", "format": "JSON", "outputsize": 365, "country": "United States"}
         params["exchange"] = "NYSE" if ticker == "SPY" else exchange
         url = "https://api.twelvedata.com/time_series?" + urllib.parse.urlencode(params)
