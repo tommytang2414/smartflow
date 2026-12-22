@@ -1,10 +1,10 @@
 # AI Handoff
 
-2026-12-23 HKT. RES-16-T002 on feat/smartflow-mac-research. Local archive review, costed backtest and prospective paper tools only. See docs/SIGNAL_BACKTEST.md and private data/research-prototype/performance/20261223/REPORT.md. Verified 22 approved runs, 63 Form 4 matches, independent recalculation, workbook and 195 tests plus 10 subtests. Discretionary expansion on hold. No deployment, live trading, paid feed, credential, mail or schedule change. Paper enrollment is under performance/paper. Next check an ordinary approved fresh common-share signal, current verified alias and entitled private prices. Project spending and time remain unknown.
+2026-12-23 01:58 HKT. RES-16-T002 on feat/smartflow-mac-research. SmartFlowPaperPairs deployed on Windows at 23288fb then 43c6f21. Two operator-triggered runs exited zero. Both journal receipts verified. 207 tests passed. See docs/PAPER_AUTOMATION.md and data/research-prototype/performance/paper/auto/status.json. Owner to register free Basic and run performance/Setup SmartFlow Paper.cmd locally. AWAITING_BASIC_SETUP, 0/30 matched closes. First timer run, entitled quotes and actual paper fills remain unobserved. No paid service, brokerage, email or existing task change. Historical analysis in performance/20261223/REPORT.md. Hold discretionary expansion.
 
 Preserve the separately deployed snapshot-compaction branch (5caba86 handoff) before Mac changes. No overlay from this branch.
 
-2026-12-20 03:52 HKT. SEC-11-T007 on feat/smartflow-mac-research. Mac overlay 17df7f646a1c1eef611113a3c211756b62678401 deployed under the existing writer lock. New current evidence first within twelve rows, explicit omitted counts and deterministic follow-up results tied to verified F originals. Independent Review, budget, sources, delivery and schedules unchanged. Rollback and receipt in release-history/SEC-11-T007-17df7f6/ on Mac. See CLAUDE.md.
+2026-12-20 03:52 HKT. SEC-11-T007 Mac overlay 17df7f646a1c1eef611113a3c211756b62678401. Current evidence first, omitted counts and deterministic follow-ups tied to verified originals. Rollback and receipt in release-history/SEC-11-T007-17df7f6/ on Mac. See CLAUDE.md.
 
 The Dec 20 overlay had 29 verified release hashes, six regression tests and a bounded Dec 19 replay. Archive readback shows approved Dec 20–21 research and Dec 22 independent rejection. Separate release acceptance stays with its owner. Never replay a prior cycle or consume its budget.
 

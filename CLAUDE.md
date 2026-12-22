@@ -1,5 +1,11 @@
 # SmartFlow — Smart Money Data Pipeline
 
+## Windows paired paper deployment, 2026-12-23 HKT
+
+RES-16-T002. SmartFlowPaperPairs was installed at 01:55 from `23288fbcbde708a55ffca7252396624872acde1b` and updated at 01:58 to `43c6f21f9d19a4913fc339c9973c58d815481452` for the provider's exclusive daily end. See `docs/PAPER_AUTOMATION.md`. The isolated worker and setup launcher are pinned to the second release. Both operator-triggered scheduled runs exited zero. The two daily triggers remain 14:20 and 20:40 HKT with the interactive user and limited privileges. Refresh and Drain stayed enabled. Receipts, task XML and prior action are under `data/research-prototype/performance/releases/<commit>/`. Disable only SmartFlowPaperPairs for rollback. No Mac overlay or delivery change.
+
+Verified 207 tests, 11 existing stock filing covers, eight archived FRST purchases and its live SEC filing as a control only. Free demo AAPL daily range and public SPY exchange metadata were checked. Current state AWAITING_BASIC_SETUP, 22 reviewed reports, no new signal or account fill. Owner needs to register Basic, confirm rights and enter the key in the local setup launcher. The first timer-driven execution and actual quote settlement remain unobserved. No raw provider bars or plaintext keys are written by the worker. Historical guidance below describes the original manual enrollment.
+
 ## Private historical study and prospective paper accounts, 2026-12-23 HKT
 
 Use `docs/SIGNAL_BACKTEST.md` for the offline Windows workflow. The report archive is read directly without opening a live ResearchStore. Private quote observations and historical class checks have no production entitlement. The paper books start from their own enrollment and accept only new, already-resolved approved common-stock signals. Research approval is separate from execution. Never replace a missing observation with a disclosure price. No Mac or Windows production release is part of this work.
