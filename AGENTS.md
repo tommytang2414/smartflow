@@ -4,6 +4,10 @@ Read `CLAUDE.md` (if present), this file, and `AI_HANDOFF.md` before meaningful 
 
 The Git working tree and Git history take precedence over documentation when they conflict. Preserve another agent's uncommitted changes. Before handoff, update `AI_HANDOFF.md` with completed work, verification, decisions, and the exact next step.
 
+## Profitability review and paper study (2026-12-23 HKT)
+
+Tommy prioritised the costed backtest and prospective paper results. Hold nonessential feature expansion. Preserve the existing approved services and delivery gates. See `docs/SIGNAL_BACKTEST.md`. The local reconstruction never supersedes an approved research packet. TSM common shares in Taiwan are not US depositary shares. BPRE is a closed-end fund. Do not count repeated bootstrap research as independent alerts.
+
 ## Active programme
 
 Owner requested data refresh recovery on 2026-11-05. The Windows

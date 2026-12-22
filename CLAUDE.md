@@ -1,5 +1,9 @@
 # SmartFlow — Smart Money Data Pipeline
 
+## Private historical study and prospective paper accounts, 2026-12-23 HKT
+
+Use `docs/SIGNAL_BACKTEST.md` for the offline Windows workflow. The report archive is read directly without opening a live ResearchStore. Private quote observations and historical class checks have no production entitlement. The paper books start from their own enrollment and accept only new, already-resolved approved common-stock signals. Research approval is separate from execution. Never replace a missing observation with a disclosure price. No Mac or Windows production release is part of this work.
+
 ## Mac research evidence repair, 2026-12-20 HKT
 
 At 03:52:25 the Mac received overlay `17df7f646a1c1eef611113a3c211756b62678401`
